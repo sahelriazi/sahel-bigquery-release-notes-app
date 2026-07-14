@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Dashboard</title>
+    <!-- Google Fonts: Plus Jakarta Sans for headings, Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for beautiful icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-wrapper">
+                    <svg class="bq-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM9 17H7V10H9V17ZM13 17H11V7H13V17ZM17 17H15V13H17V17Z" fill="currentColor"/>
+                    </svg>
+                    <h1>BigQuery <span class="gradient-text">Releases</span></h1>
+                </div>
+                <div class="sync-status">
+                    <span class="status-dot pulse"></span>
+                    <span id="sync-text">Loading feed...</span>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <button id="theme-toggle" class="btn-icon" title="Toggle Theme" aria-label="Toggle Theme">
+                    <i class="fas fa-sun"></i>
+                </button>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fas fa-sync-alt" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Left Panel: Feed and Filters -->
+            <section class="feed-section">
+                <!-- Search & Filtering Controls -->
+                <div class="controls-card">
+                    <div class="search-box">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates by keyword, feature, or component..." autocomplete="off">
+                        <button id="clear-search" class="clear-btn" style="display: none;"><i class="fas fa-times"></i></button>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <span class="filter-label">Filter by type:</span>
+                        <div class="filter-chips" id="filter-chips">
+                            <button class="chip active" data-type="all">All <span class="count" id="count-all">0</span></button>
+                            <button class="chip" data-type="Feature">Feature <span class="count" id="count-feature">0</span></button>
+                            <button class="chip" data-type="Change">Change <span class="count" id="count-change">0</span></button>
+                            <button class="chip" data-type="Deprecation">Deprecation <span class="count" id="count-deprecation">0</span></button>
+                            <button class="chip" data-type="Resolved">Resolved <span class="count" id="count-resolved">0</span></button>
+                            <button class="chip" data-type="Update">General <span class="count" id="count-general">0</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Container -->
+                <div class="feed-container" id="feed-container">
+                    <!-- Loading Shimmer State -->
+                    <div class="shimmer-container">
+                        <div class="shimmer-card"></div>
+                        <div class="shimmer-card"></div>
+                        <div class="shimmer-card"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Tweet Composer -->
+            <section class="composer-section">
+                <div class="sticky-sidebar">
+                    <div class="composer-card" id="composer-card">
+                        <!-- Empty State -->
+                        <div class="composer-empty-state" id="composer-empty">
+                            <div class="empty-illustration">
+                                <i class="fab fa-x-twitter empty-icon"></i>
+                                <div class="empty-pulse"></div>
+                            </div>
+                            <h3>Share the Updates</h3>
+                            <p>Select any specific release note on the left by clicking the checkbox or card to draft and customize a Tweet instantly.</p>
+                        </div>
+
+                        <!-- Active State -->
+                        <div class="composer-active-state" id="composer-active" style="display: none;">
+                            <div class="composer-header">
+                                <h3><i class="fab fa-x-twitter"></i> Tweet Composer</h3>
+                                <button class="btn-text btn-close-composer" id="deselect-btn">Deselect</button>
+                            </div>
+                            
+                            <div class="selected-note-preview">
+                                <span class="pill" id="composer-preview-type">Feature</span>
+                                <span class="date" id="composer-preview-date">July 08, 2026</span>
+                                <p id="composer-preview-text" class="preview-text"></p>
+                            </div>
+
+                            <!-- Template Selector -->
+                            <div class="form-group">
+                                <label class="input-label">Select Template Style:</label>
+                                <div class="template-selector">
+                                    <button class="btn-template active" data-template="announcement">
+                                        <i class="fas fa-bullhorn"></i> Announcement
+                                    </button>
+                                    <button class="btn-template" data-template="concise">
+                                        <i class="fas fa-bolt"></i> Quick Tip
+                                    </button>
+                                    <button class="btn-template" data-template="minimal">
+                                        <i class="fas fa-compress"></i> Short Link
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Tweet Text Area -->
+                            <div class="form-group">
+                                <label for="tweet-textarea" class="input-label">Customize Post:</label>
+                                <div class="textarea-wrapper">
+                                    <textarea id="tweet-textarea" rows="6" maxlength="500" placeholder="What's happening?"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Character Counter and Action Buttons -->
+                            <div class="composer-footer">
+                                <div class="char-counter-wrapper">
+                                    <svg class="char-progress" viewBox="0 0 36 36">
+                                        <path class="char-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path class="char-value" id="char-progress-bar" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span id="char-count" class="char-count">280</span>
+                                </div>
+                                
+                                <div class="composer-actions">
+                                    <button id="copy-tweet-btn" class="btn btn-secondary" title="Copy text to clipboard">
+                                        <i class="far fa-copy"></i> Copy
+                                    </button>
+                                    <button id="tweet-btn" class="btn btn-x" title="Post on X / Twitter">
+                                        <i class="fab fa-x-twitter"></i> Share on X
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
